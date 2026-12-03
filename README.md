@@ -49,6 +49,19 @@ railway domain
 
 ## Mac uygulaması
 
+İki seçenek var:
+
+**1. Yerel Mac uygulaması (önerilen).** [Sürümler](https://github.com/tumaysolak/jurimetre/releases/latest) sayfasından `Jurimetre-mac.zip` dosyasını indir, açıp `Jürimetre.app` dosyasını Uygulamalar klasörüne sürükle. Uygulama imzasız olduğu için ilk açılışta sağ tıklayıp "Aç" demen gerekebilir. Kendin derlemek için (Xcode komut satırı araçları yeterli):
+
+```bash
+./mac/build.sh          # mac/build/Jürimetre.app ve Jurimetre-mac.zip
+```
+
+Uygulama sunucudaki Jürimetre'yi kendi penceresinde açar: sahne ekranı ayrı pencerede açılır, CSV İndirilenler klasörüne kaydedilir, tam ekran desteklenir.
+
+**2. Claude uygulaması.** Aşağıdaki sürüm Claude masaüstü uygulaması üzerinden kurulur; geri sayımı menü çubuğunda gösterir ve süre bitince bildirim verir.
+
+
 `app/` klasöründeki uygulama, web sürümünün `public/style.css`, `public/common.js` ve `public/host-ui.js` dosyalarını kullanır. Tek dosya olarak derlemek için:
 
 ```bash
@@ -65,7 +78,8 @@ public/            web sayfaları ve ortak modüller
   common.js        yardımcılar, geri sayım, QR, etkinlik formu
   host-ui.js       yönetim ve sahne ekranları (web ve Mac ortak)
   juror.html       adım adım jüri ekranı
-app/               Mac uygulaması kabuğu ve derleme betiği
+app/               Claude Mac uygulaması kabuğu ve derleme betiği
+mac/               yerel Mac uygulaması (Swift, WebKit) ve derleme betiği
 tests/e2e.mjs      uçtan uca API testi
 ```
 
