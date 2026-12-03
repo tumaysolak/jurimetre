@@ -2,7 +2,7 @@
 {
 const SERVER = 'https://jurimetre-production.up.railway.app';
 const CURL = '/usr/bin/curl';
-const DIR = '~/.jurimetre', FILE = DIR + '/etkinlikler.json', OLD_FILE = '~/.juri-masasi/etkinlikler.json';
+const DIR = '~/.jurimetre', FILE = DIR + '/etkinlikler.json';
 const JOIN_HOST = SERVER.replace('https://', '') + '/j';
 let D = null, events = [], cur = null, S = null, view = 'host', proc = null, gen = 0, trayOk = true, lastTray = '';
 let host = null, stage = null, form = null, editing = false;
@@ -11,8 +11,6 @@ let host = null, stage = null, form = null, editing = false;
 async function loadEvents() {
   try { events = JSON.parse(await D.fs.readFile(FILE, 'utf8')); if (Array.isArray(events)) return; } catch (e) {}
   events = [];
-  /* eski Jüri Masası listesini, eski sunucu adresiyle birlikte içe al */
-  try { const old = JSON.parse(await D.fs.readFile(OLD_FILE, 'utf8')); if (Array.isArray(old)) { events = old.map(e => Object.assign({}, e, { server: 'https://juri-masasi-production.up.railway.app' })); await saveEvents(); } } catch (e) {}
 }
 async function saveEvents() { try { await D.fs.mkdir(DIR, { recursive: true }); await D.fs.writeFile(FILE, JSON.stringify(events, null, 2), 'utf8'); } catch (e) { toast('Etkinlik listesi kaydedilemedi: ' + e.message); } }
 const okId = id => /^[A-Z0-9]{5}$/.test(id), okKey = k => /^[a-f0-9]{32}$/.test(k);
