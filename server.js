@@ -318,6 +318,7 @@ const server = http.createServer(async (req, res) => {
       if (act === 'admin') {
         if (!isAdmin(b.k)) return json(res, 403, { error: 'Yetkisiz' });
         try { adminAction(ev, b); } catch (e) { return json(res, 400, { error: e.message }); }
+        console.log(new Date().toISOString(), ev.id, 'yönetim', b.action, ev.phase);
         save(); broadcast(ev);
         return json(res, 200, { ok: true });
       }
@@ -335,7 +336,7 @@ const server = http.createServer(async (req, res) => {
       if (act === 'score') {
         const jid = Object.keys(ev.jurors).find(j => ev.jurors[j].token === b.t);
         if (!jid) return json(res, 403, { error: 'Jüri kaydı bulunamadı' });
-        if (!canScore(ev, b.presId)) return json(res, 409, { error: 'Bu sunum için puanlama şu an kapalı' });
+        if (!canScore(ev, b.presId)) { console.log(new Date().toISOString(), ev.id, 'puan reddedildi', ev.phase); return json(res, 409, { error: 'Bu sunum için puanlama şu an kapalı' }); }
         const c = {};
         for (const cr of ev.criteria) {
           const v = Number(b.c && b.c[cr.id]);
@@ -344,6 +345,7 @@ const server = http.createServer(async (req, res) => {
         }
         if (!ev.scores[b.presId]) ev.scores[b.presId] = {};
         ev.scores[b.presId][jid] = { c, note: str(b.note, 500), at: Date.now() };
+        console.log(new Date().toISOString(), ev.id, 'puan', b.presId, ev.jurors[jid].name.slice(0, 1) + '.');
         save(); broadcast(ev);
         return json(res, 200, { ok: true });
       }

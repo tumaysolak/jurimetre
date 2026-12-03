@@ -51,6 +51,7 @@ body{min-height:100vh;min-height:100dvh}
 .wait .art i:nth-child(2){animation-delay:.15s}.wait .art i:nth-child(3){animation-delay:.3s}.wait .art i:nth-child(4){animation-delay:.45s}
 @keyframes bob{0%,100%{height:30%}50%{height:100%}}
 .wait h1{font-size:clamp(26px,7vw,34px)}
+.savest{min-height:24px;font-weight:700;font-size:14px;color:var(--mute);margin:-6px 0 10px}.savest.ok{color:var(--ok)}.savest.bad{color:var(--hot)}
 .done{background:#fff;border-radius:22px;padding:20px;box-shadow:var(--shadow);display:flex;gap:14px;align-items:center;text-align:left;margin-top:18px}
 .done .ck{width:48px;height:48px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:26px;font-weight:900;flex:none}
 .thanks{position:fixed;inset:0;background:var(--acc);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:60;text-align:center;padding:24px}
@@ -199,29 +200,52 @@ body{min-height:100vh;min-height:100dvh}
     $('#qt').focus({ preventScroll: true });
   }
 
+  const sig = (vals, note) => JSON.stringify(S.criteria.map(c => vals[c.id] ?? null).concat(note || ''));
+  const mineSig = () => { const m = S.mine[S.current]; return m ? sig(m.c, m.note) : ''; };
+  let saving = null, noteT = null;
+  /* Tüm kriterler doluysa puanı kendiliğinden kaydeder; jüri "gönder"i unutsa da puan kaybolmaz */
+  async function autoSave() {
+    if (S.criteria.some(c => typeof draft[c.id] !== 'number')) return false;
+    const want = sig(draft, draft._note);
+    if (want === mineSig() || want === W.savedSig) return true;
+    const st = $('#sv-st'); if (st) { st.textContent = 'Kaydediliyor…'; st.className = 'savest'; }
+    const c = {}; S.criteria.forEach(cr => { c[cr.id] = draft[cr.id]; });
+    saving = api('/api/e/' + id + '/score', { t: me, presId: S.current, c, note: draft._note || '' });
+    try {
+      await saving; W.savedSig = want; W.editing = true; store(dkey(), null);
+      const s2 = $('#sv-st'); if (s2) { s2.textContent = '✓ Puanın kaydedildi'; s2.className = 'savest ok'; }
+      return true;
+    } catch (e) {
+      const s2 = $('#sv-st'); if (s2) { s2.textContent = e.message; s2.className = 'savest bad'; }
+      return false;
+    } finally { saving = null; }
+  }
+
   function drawReview(cur) {
     const missing = S.criteria.filter(c => typeof draft[c.id] !== 'number');
-    $('#body').innerHTML = segs(S.criteria.length) + `<div class="over">${esc(cur.name)}</div><div class="q" id="qt" tabindex="-1">Özet</div><div class="qh">Bir kritere dokunup değiştirebilirsin.</div>
+    $('#body').innerHTML = segs(S.criteria.length) + `<div class="over">${esc(cur.name)}</div><div class="q" id="qt" tabindex="-1">Özet</div><div class="qh">Bir kritere dokunup değiştirebilirsin, değişiklik kendiliğinden kaydedilir.</div>
+      <div class="savest" id="sv-st" role="status"></div>
       <div class="rv">${S.criteria.map((c, i) => `<button type="button" data-i="${i}" style="--cc:${colorOf(i)}"><span class="d"></span><span>${esc(c.name)}</span><span class="v">${typeof draft[c.id] === 'number' ? draft[c.id] : '–'} <small>/ ${c.max}</small></span><span class="ch">›</span></button>`).join('')}</div>
       <div class="tot"><span class="mute" style="font-weight:700">Toplam</span><span class="v">${nf(total(draft))} <span class="mute" style="font-size:20px">/ ${nf(maxT())}</span></span></div>
       <label for="note">Not <span class="mute small">(isteğe bağlı, yalnızca yönetici görür)</span></label><textarea id="note" maxlength="500" placeholder="Sunum hakkında kısa bir not"></textarea>
       <p class="err" id="s-err" role="alert">${missing.length ? 'Eksik: ' + esc(missing.map(c => c.name).join(', ')) : ''}</p>`;
-    $('#note').value = draft._note || ''; $('#note').oninput = e => { draft._note = e.target.value; saveDraft(); };
+    $('#note').value = draft._note || '';
+    $('#note').oninput = e => { draft._note = e.target.value; saveDraft(); clearTimeout(noteT); noteT = setTimeout(autoSave, 900); };
     $$('.rv button').forEach(b => b.onclick = () => { W.step = +b.dataset.i; W.fromReview = true; draw(); window.scrollTo({ top: 0 }); });
     $('#bbar').hidden = false;
     $('#b-back').disabled = false; $('#b-back').onclick = () => { W.step = S.criteria.length - 1; draw(); };
-    const gb = $('#b-go'); gb.disabled = !!missing.length; gb.textContent = S.mine[S.current] ? 'Puanı güncelle' : 'Puanı gönder'; gb.className = 'go okb'; gb.onclick = send;
+    const gb = $('#b-go'); gb.disabled = !!missing.length; gb.textContent = 'Bitti ✓'; gb.className = 'go okb'; gb.onclick = finish;
+    if (!missing.length) { if (sig(draft, draft._note) === mineSig()) { $('#sv-st').textContent = '✓ Puanın kaydedildi'; $('#sv-st').className = 'savest ok'; } else autoSave(); }
     $('#qt').focus({ preventScroll: true });
   }
 
-  async function send() {
-    const gb = $('#b-go'); gb.disabled = true; $('#s-err').textContent = '';
-    const c = {}; S.criteria.forEach(cr => { c[cr.id] = draft[cr.id]; });
-    try {
-      await api('/api/e/' + id + '/score', { t: me, presId: S.current, c, note: draft._note || '' });
-      store(dkey(), null); W.editing = false; W.step = 'sent'; draw();
-      $('#thanks').classList.add('on'); setTimeout(() => $('#thanks').classList.remove('on'), 1500);
-    } catch (e) { $('#s-err').textContent = e.message; gb.disabled = false; }
+  async function finish() {
+    const gb = $('#b-go'); gb.disabled = true; clearTimeout(noteT);
+    if (saving) await saving.catch(() => {});
+    const ok = await autoSave();
+    if (!ok) { gb.disabled = false; return; }
+    W.editing = false; W.step = 'sent'; draw();
+    $('#thanks').classList.add('on'); setTimeout(() => $('#thanks').classList.remove('on'), 1500);
   }
   function hist() {
     const rows = S.presentations.filter(p => S.mine[p.id]);

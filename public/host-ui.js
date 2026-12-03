@@ -75,12 +75,26 @@ function mountHost(root, ctx) {
     setRing($('#h-ring', root), t, lbl);
   });
   clock.onEnd = () => ctx.beep && ctx.beep();
-  const doPrim = () => { if (!S) return; const p = primaryAction(S); if (!p.disabled) run(p.a, p.x); };
+  /* Puan vermemiş jüri varken puanlamayı kapatmak ya da sunum değiştirmek için ikinci onay ister */
+  let armed = null, armT = null;
+  const risky = a => S && S.jurorCount > S.submitted && (a === 'close_scoring' || ((a === 'next' || a === 'prev' || a === 'select') && (S.phase === 'sunum' || S.phase === 'puanlama')));
+  const guarded = (a, x, el) => {
+    if (risky(a) && armed !== a) {
+      armed = a; clearTimeout(armT);
+      const left = S.jurorCount - S.submitted;
+      err(`${left} jüri henüz puan vermedi. Yine de devam etmek için aynı düğmeye tekrar bas.`);
+      if (el) { el.dataset.old = el.textContent; el.textContent = 'Emin misin? Tekrar bas'; }
+      armT = setTimeout(() => { armed = null; err(''); if (el && el.dataset.old) el.textContent = el.dataset.old; }, 5000);
+      return;
+    }
+    armed = null; clearTimeout(armT); run(a, x);
+  };
+  const doPrim = e => { if (!S) return; const p = primaryAction(S); if (!p.disabled) guarded(p.a, p.x, e && e.currentTarget); };
   const doPause = () => { if (S && S.timer) run(S.timer.running ? 'pause' : 'resume'); };
   $('#h-prim', root).onclick = doPrim; $('#h-mprim', root).onclick = doPrim; $('#h-mpause', root).onclick = doPause;
   root.addEventListener('click', e => {
-    const b = e.target.closest('[data-a]'); if (b) { run(b.dataset.a, b.dataset.x ? JSON.parse(b.dataset.x) : undefined); return; }
-    const s = e.target.closest('[data-sel]'); if (s) { run('select', { presId: s.dataset.sel }); return; }
+    const b = e.target.closest('[data-a]'); if (b) { guarded(b.dataset.a, b.dataset.x ? JSON.parse(b.dataset.x) : undefined, b); return; }
+    const s = e.target.closest('[data-sel]'); if (s) { guarded('select', { presId: s.dataset.sel }, null); return; }
     const j = e.target.closest('[data-j]');
     if (j) { if (j.dataset.sure) run('remove_juror', { jid: j.dataset.j }); else { j.dataset.sure = 1; j.textContent = 'Çıkar?'; setTimeout(() => { j.textContent = '✕'; delete j.dataset.sure; }, 3000); } }
   });
@@ -95,8 +109,8 @@ function mountHost(root, ctx) {
     const k = e.key;
     if (k === 'Enter') { e.preventDefault(); doPrim(); }
     else if (k === ' ') { e.preventDefault(); doPause(); }
-    else if (k === 'ArrowRight') { e.preventDefault(); run('next'); }
-    else if (k === 'ArrowLeft') { e.preventDefault(); run('prev'); }
+    else if (k === 'ArrowRight') { e.preventDefault(); guarded('next'); }
+    else if (k === 'ArrowLeft') { e.preventDefault(); guarded('prev'); }
     else if (/^[1-5]$/.test(k) && S.timer) run('add', { sec: +k * 60 });
     else if (k === 'r' || k === 'R') run('reveal', { on: !S.revealed });
   };
