@@ -1,0 +1,16 @@
+{
+  "name": "jurimetre",
+  "version": "1.0.0",
+  "description": "QR ile katılımlı canlı jüri puanlama ve sunum zamanlayıcısı",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/e2e.mjs",
+    "build:app": "python3 app/build.py"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

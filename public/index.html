@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jürimetre · Canlı jüri puanlama</title>
+<meta name="description" content="Jüri QR kodu okutup telefonundan puan verir, sonuçlar anında toplanır. Sunum ve puanlama için geri sayım hazır.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;padding:clamp(10px,3vw,36px) 0 clamp(20px,3vw,40px)}
+.hero h1{font-size:clamp(38px,6vw,74px);margin-bottom:14px}
+.lead{font-size:clamp(17px,1.6vw,20px);max-width:52ch;color:var(--mute)}
+.joinbig{display:flex;gap:10px;margin-top:22px;max-width:460px}
+.joinbig input{font-family:var(--fh);font-size:24px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;text-align:center;min-height:60px;border-radius:18px}
+.joinbig button{min-height:60px;border-radius:18px;font-size:17px;padding:0 26px}
+.demo{background:var(--card);border-radius:28px;padding:22px;box-shadow:var(--shadow)}
+.demo .bars{display:flex;align-items:flex-end;gap:14px;height:220px;margin-top:16px}
+.demo .bars>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.demo b{font-family:var(--fh);font-weight:900;font-size:24px;margin-bottom:6px}
+.demo i{display:block;width:100%;border-radius:12px 12px 4px 4px;background:var(--cc);animation:grow 1s cubic-bezier(.2,.8,.2,1) both}
+.demo span{margin-top:8px;font-weight:700;font-size:14px}
+@keyframes grow{from{height:4px}}
+.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:6px 0 26px}
+.how .card{padding:18px}.how .n{font-family:var(--fh);font-weight:900;font-size:28px;color:var(--acc)}
+.main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.hero,.main{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.how{grid-template-columns:minmax(0,1fr)}.joinbig{flex-direction:column}.demo .bars{height:160px}}
+</style>
+</head>
+<body>
+<header class="topbar"><span id="logo"></span><span class="grow"></span><a class="btn sm ghost" href="#yeni">Etkinlik oluştur</a></header>
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <h1>Jüri puanlaması, kağıtsız ve canlı.</h1>
+      <p class="lead">Jüri QR kodu okutup telefonundan puan verir, sonuçlar anında toplanır. Sunum ve puanlama için ayarlanabilir geri sayım hazır.</p>
+      <form class="joinbig" id="join"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KOD" aria-label="Etkinlik kodu"><button class="dark" type="submit">Jüri olarak katıl</button></form>
+      <p class="small mute" style="margin-top:8px">Kodu sahne ekranının üstünde görürsün.</p>
+    </div>
+    <div class="demo" aria-hidden="true">
+      <div class="row between"><span class="pill live"><i class="dot"></i> Puanlama açık</span><span class="pill">5 / 6 jüri puan verdi</span></div>
+      <div class="bars"><div style="--cc:var(--c1)"><b>41</b><i style="height:78%"></i><span>Volt</span></div><div style="--cc:var(--c2)"><b>34</b><i style="height:62%"></i><span>Atlas</span></div><div style="--cc:var(--c3)"><b>46</b><i style="height:88%"></i><span>Nova</span></div><div style="--cc:var(--c4)"><b>28</b><i style="height:50%"></i><span>Rota</span></div></div>
+    </div>
+  </section>
+  <section class="how" aria-label="Nasıl çalışır">
+    <div class="card"><div class="n">1</div><h3>Kur</h3><p class="small mute" style="margin:0">Kriterleri ve sunumları gir.</p></div>
+    <div class="card"><div class="n">2</div><h3>Göster</h3><p class="small mute" style="margin:0">Sahne ekranını aç, jüri QR kodu okutsun.</p></div>
+    <div class="card"><div class="n">3</div><h3>Puanlat</h3><p class="small mute" style="margin:0">Sayaç bitince puanlama açılır, puanlar canlı toplanır.</p></div>
+    <div class="card"><div class="n">4</div><h3>Açıkla</h3><p class="small mute" style="margin:0">Sıralamayı sahnede göster ya da CSV indir.</p></div>
+  </section>
+  <div class="main">
+    <form class="card" id="yeni">
+      <h2>Yeni etkinlik</h2>
+      <div id="cfg"></div>
+      <p class="err" id="err" role="alert"></p>
+      <button class="pri" type="submit" style="width:100%;min-height:58px;font-size:17px;margin-top:8px">Etkinliği oluştur</button>
+    </form>
+    <div class="stack">
+      <div class="card" id="mine-card" hidden><h2>Etkinliklerim</h2><p class="small mute">Bu tarayıcıda oluşturduğun etkinlikler.</p><div id="mine" class="stack"></div></div>
+      <div class="card"><h2>Mac uygulaması</h2><p class="small mute" style="margin:0">Jürimetre'yi Claude uygulaması olarak Mac'e de kurabilirsin. Geri sayım menü çubuğunda görünür, süre bitince bildirim gelir, sahne modu projeksiyona hazırdır.</p></div>
+    </div>
+  </div>
+</div>
+<script src="/common.js"></script>
+<script>
+{
+  $('#logo').outerHTML = logoHTML('/');
+  const form = configForm($('#cfg'));
+  const mine = store('jm-mine') || [];
+  if (mine.length) {
+    $('#mine-card').hidden = false;
+    $('#mine').innerHTML = mine.slice().reverse().map(e => `<a class="row between" style="text-decoration:none;padding:10px 12px;border-radius:14px;background:var(--soft2)" href="/h/${esc(e.id)}?k=${esc(e.k)}"><b>${esc(e.name)}</b><span class="codechip">${esc(e.id)}</span></a>`).join('');
+  }
+  $('#yeni').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const cfg = form.get();
+    if (!cfg.criteria.some(c => c.name.trim())) { $('#err').textContent = 'En az bir kriter ekleyin.'; return; }
+    const btn = $('#yeni button[type=submit]'); btn.disabled = true; $('#err').textContent = '';
+    try {
+      const r = await api('/api/events', cfg);
+      mine.push({ id: r.id, k: r.adminKey, name: cfg.name || 'Yeni etkinlik', at: Date.now() });
+      store('jm-mine', mine.slice(-30));
+      location.href = '/h/' + r.id + '?k=' + r.adminKey;
+    } catch (e) { $('#err').textContent = e.message; btn.disabled = false; }
+  });
+  $('#join').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const c = $('#code').value.trim().toUpperCase();
+    if (/^[A-Z0-9]{5}$/.test(c)) location.href = '/j/' + c; else toast('Kod 5 karakterden oluşur');
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jürimetre · Yönetim</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar compact">
+  <span id="logo"></span>
+  <span class="ev" id="ev-name">Yükleniyor</span>
+  <span class="codechip hide-m" id="code"></span>
+  <span class="grow"></span>
+  <span class="conn" id="conn">Bağlanıyor</span>
+  <button class="sm ghost hide-m" id="btn-settings">Ayarlar</button>
+  <a class="btn sm ghost hide-m" id="csv-link">CSV</a>
+  <a class="btn sm pri" id="stage-link" target="_blank" rel="noopener">Sahne</a>
+</header>
+<main class="wrap" id="root"></main>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <form class="card" id="m-form">
+    <div class="row between"><h2 id="m-title" style="margin:0">Etkinlik ayarları</h2><button type="button" class="ghost icon" id="m-x" aria-label="Kapat">✕</button></div>
+    <div id="m-cfg" style="margin-top:12px"></div>
+    <p class="hint">Adı değişmeyen kriter ve sunumların puanları korunur.</p>
+    <p class="err" id="m-err"></p>
+    <div class="row" style="justify-content:flex-end;margin-top:8px"><button type="button" id="m-cancel">Vazgeç</button><button class="pri" type="submit">Kaydet</button></div>
+  </form>
+</div>
+<script src="/qrcode.js"></script>
+<script src="/common.js"></script>
+<script src="/host-ui.js"></script>
+<script>
+{
+  const id = eventId();
+  const qs = new URLSearchParams(location.search);
+  const keys = store('jm-keys') || {};
+  const k = qs.get('k') || keys[id];
+  if (qs.get('k')) { keys[id] = k; store('jm-keys', keys); }
+  $('#logo').outerHTML = logoHTML('/');
+  $('#code').textContent = id;
+  $('#stage-link').href = '/s/' + id;
+  $('#csv-link').href = '/api/e/' + id + '/csv?k=' + encodeURIComponent(k || '');
+  document.addEventListener('pointerdown', unlockAudio, { once: true });
+  let S = null, form = null;
+  const openSettings = () => {
+    if (!S) return;
+    form = configForm($('#m-cfg'), Object.assign({ name: S.name, criteria: S.criteria, presentations: S.presentations }, S.config));
+    $('#m-err').textContent = ''; $('#modal').classList.add('on'); form.focus();
+  };
+  const host = mountHost($('#root'), {
+    id, joinUrl: location.origin + '/j/' + id, joinHost: location.host + '/j',
+    act: (action, extra) => api('/api/e/' + id + '/admin', Object.assign({ k, action }, extra)),
+    onStage: () => window.open('/s/' + id, '_blank'), onSettings: openSettings, beep: () => beep(3)
+  });
+  $('#btn-settings').onclick = openSettings;
+  const closeM = () => $('#modal').classList.remove('on');
+  $('#m-cancel').onclick = closeM; $('#m-x').onclick = closeM;
+  $('#modal').addEventListener('keydown', e => { if (e.key === 'Escape') closeM(); });
+  $('#m-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    try { await api('/api/e/' + id + '/admin', { k, action: 'config', config: form.get() }); closeM(); toast('Ayarlar kaydedildi'); }
+    catch (er) { $('#m-err').textContent = er.message; }
+  });
+  if (!k) { $('#ev-name').textContent = 'Yönetim anahtarı bulunamadı'; $('#root').innerHTML = '<div class="card">Bu etkinliği oluşturduğun tarayıcıdan ya da yönetim bağlantısıyla aç.</div>'; }
+  else stream('/api/e/' + id + '/stream?role=host&k=' + encodeURIComponent(k), d => {
+    S = d; document.title = S.name + ' · Jürimetre'; $('#ev-name').textContent = S.name; host.update(S);
+  }, ok => { const c = $('#conn'); c.textContent = ok ? 'Canlı' : 'Yeniden bağlanıyor'; c.className = 'conn' + (ok ? '' : ' off'); });
+}
+</script>
+</body>
+</html>

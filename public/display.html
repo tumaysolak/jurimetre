@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jürimetre · Sahne</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<style>html,body{height:100%;background:#fff}#root{min-height:100%;display:flex;flex-direction:column}#root>.stage{flex:1}.fs{position:fixed;right:14px;top:14px;opacity:.25}.fs:hover,.fs:focus-visible{opacity:1}</style>
+</head>
+<body>
+<div id="root"></div>
+<button class="fs sm" id="fs">Tam ekran</button>
+<script src="/qrcode.js"></script>
+<script src="/common.js"></script>
+<script src="/host-ui.js"></script>
+<script>
+{
+  const id = eventId();
+  $('#fs').onclick = () => { unlockAudio(); (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); };
+  document.addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') $('#fs').click(); });
+  const st = mountStage($('#root'), { id, joinUrl: location.origin + '/j/' + id, joinHost: location.host + '/j', beep: () => beep(2) });
+  stream('/api/e/' + id + '/stream?role=display', d => { document.title = d.name + ' · Sahne'; st.update(d); });
+}
+</script>
+</body>
+</html>
