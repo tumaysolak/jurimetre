@@ -211,8 +211,7 @@ details.jd summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;a
 /* Mac uygulamasına özel */
 html,body{height:100%}
 body{overflow:hidden}
-.appbar{height:56px;display:flex;align-items:center;gap:10px;padding:0 14px 0 86px;background:var(--card);border-bottom:1px solid var(--line);app-region:drag;-webkit-app-region:drag;position:relative;z-index:40}
-.appbar button,.appbar .tabs,.appbar a,.appbar .evbtn{app-region:no-drag;-webkit-app-region:no-drag}
+.appbar{height:56px;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--card);border-bottom:1px solid var(--line);position:relative;z-index:40}
 .evbtn{max-width:340px;font-family:var(--fh);font-weight:800;font-size:15px;border:0;background:var(--soft);min-height:38px;padding:0 14px}
 .evbtn span{overflow:hidden;text-overflow:ellipsis}
 .tabs{display:inline-flex;background:var(--soft);border-radius:99px;padding:3px}
@@ -221,8 +220,11 @@ body{overflow:hidden}
 .appmain{height:calc(100% - 56px);overflow-y:auto}
 .appmain>.stagewrap{height:100%;display:flex;flex-direction:column}.appmain>.stagewrap>#stage-root{flex:1;display:flex;flex-direction:column}.appmain>.stagewrap .stage{flex:1}
 .stagewrap:fullscreen{background:#fff}
-.fsb{position:absolute;right:16px;bottom:64px;opacity:.35}.fsb:hover{opacity:1}
-.menu{position:absolute;top:50px;left:86px;width:340px;background:var(--card);border-radius:18px;box-shadow:0 20px 50px -14px rgba(16,24,52,.35);padding:10px;z-index:60;max-height:70vh;overflow:auto}
+.stagewrap{position:relative}
+.stagectl{position:absolute;left:16px;top:14px;display:flex;gap:8px;z-index:5}
+.stagectl button{box-shadow:var(--shadow)}
+.stagectl .fsb{opacity:.55}.stagectl .fsb:hover{opacity:1}
+.menu{position:absolute;top:50px;left:14px;width:340px;background:var(--card);border-radius:18px;box-shadow:0 20px 50px -14px rgba(16,24,52,.35);padding:10px;z-index:60;max-height:70vh;overflow:auto}
 .menu .it{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;border-radius:12px;min-height:48px;background:transparent;padding:0 12px;font-weight:600;text-align:left;white-space:normal}
 .menu .it:hover{background:var(--soft)}.menu .it.on{background:var(--acc2)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:8px 0}
@@ -3057,8 +3059,9 @@ function show(v) {
   if (!cur) { m.innerHTML = `<div class="card welcome"><h1>Hoş geldin</h1><p class="mute">Yeni bir etkinlik oluştur ya da üstteki menüden birini seç. Jüri, sahne ekranındaki QR kodu okutarak telefonundan katılır.</p><button class="pri" id="w-new" style="min-height:56px;font-size:17px">Yeni etkinlik oluştur</button></div>`; $('#w-new').onclick = () => openForm(); return; }
   const ctx = { id: cur.id, joinUrl: base(cur) + '/j/' + cur.id, joinHost: base(cur).replace('https://', '') + '/j', act, beep: () => beep(3), onStage: () => show('stage'), onSettings: openSettings };
   if (v === 'stage') {
-    m.innerHTML = '<div class="stagewrap" id="sw"><div id="stage-root"></div><button class="fsb sm" id="fsb">Tam ekran (F)</button></div>';
+    m.innerHTML = '<div class="stagewrap" id="sw"><div id="stage-root"></div><div class="stagectl"><button class="sm dark" id="back">← Yönetime dön</button><button class="fsb sm" id="fsb">Tam ekran (F)</button></div></div>';
     stage = mountStage($('#stage-root'), ctx);
+    $('#back').onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); show('host'); };
     $('#fsb').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : $('#sw').requestFullscreen()).catch(() => toast('Tam ekran açılamadı'));
   } else { m.innerHTML = '<div class="wrap" id="host-root"></div>'; host = mountHost($('#host-root'), ctx); }
   if (S) render();
@@ -3066,7 +3069,8 @@ function show(v) {
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select') || $('.modal.on')) return;
   if (view === 'stage' && (e.key === 'f' || e.key === 'F')) $('#fsb')?.click();
-  if (view === 'stage' && e.key === 'Escape' && !document.fullscreenElement) show('host');
+  if (view === 'stage' && (e.key === 'Escape' || e.key === 'y' || e.key === 'Y') && !document.fullscreenElement) show('host');
+  if (view === 'host' && (e.key === 's' || e.key === 'S') && cur) show('stage');
 });
 function render() {
   if (!S || !cur) return;
@@ -3173,7 +3177,7 @@ function gate(msg, btns) {
   }
   D = d;
   D.app.dock.setIcon(icon()).catch(() => {});
-  D.window.setOptions({ titleBarStyle: 'hiddenInset', dragHeight: 56, width: 1400, height: 900, minWidth: 820, minHeight: 600 }).catch(() => {});
+  D.window.setOptions({ width: 1400, height: 900, minWidth: 820, minHeight: 600 }).catch(() => {});
   const st = await D.permissions.state('full-access').catch(() => 'unavailable');
   if (st === 'granted') return start();
   const ask = async () => {

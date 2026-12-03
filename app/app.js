@@ -74,8 +74,9 @@ function show(v) {
   if (!cur) { m.innerHTML = `<div class="card welcome"><h1>Hoş geldin</h1><p class="mute">Yeni bir etkinlik oluştur ya da üstteki menüden birini seç. Jüri, sahne ekranındaki QR kodu okutarak telefonundan katılır.</p><button class="pri" id="w-new" style="min-height:56px;font-size:17px">Yeni etkinlik oluştur</button></div>`; $('#w-new').onclick = () => openForm(); return; }
   const ctx = { id: cur.id, joinUrl: base(cur) + '/j/' + cur.id, joinHost: base(cur).replace('https://', '') + '/j', act, beep: () => beep(3), onStage: () => show('stage'), onSettings: openSettings };
   if (v === 'stage') {
-    m.innerHTML = '<div class="stagewrap" id="sw"><div id="stage-root"></div><button class="fsb sm" id="fsb">Tam ekran (F)</button></div>';
+    m.innerHTML = '<div class="stagewrap" id="sw"><div id="stage-root"></div><div class="stagectl"><button class="sm dark" id="back">← Yönetime dön</button><button class="fsb sm" id="fsb">Tam ekran (F)</button></div></div>';
     stage = mountStage($('#stage-root'), ctx);
+    $('#back').onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); show('host'); };
     $('#fsb').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : $('#sw').requestFullscreen()).catch(() => toast('Tam ekran açılamadı'));
   } else { m.innerHTML = '<div class="wrap" id="host-root"></div>'; host = mountHost($('#host-root'), ctx); }
   if (S) render();
@@ -83,7 +84,8 @@ function show(v) {
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select') || $('.modal.on')) return;
   if (view === 'stage' && (e.key === 'f' || e.key === 'F')) $('#fsb')?.click();
-  if (view === 'stage' && e.key === 'Escape' && !document.fullscreenElement) show('host');
+  if (view === 'stage' && (e.key === 'Escape' || e.key === 'y' || e.key === 'Y') && !document.fullscreenElement) show('host');
+  if (view === 'host' && (e.key === 's' || e.key === 'S') && cur) show('stage');
 });
 function render() {
   if (!S || !cur) return;
@@ -190,7 +192,7 @@ function gate(msg, btns) {
   }
   D = d;
   D.app.dock.setIcon(icon()).catch(() => {});
-  D.window.setOptions({ titleBarStyle: 'hiddenInset', dragHeight: 56, width: 1400, height: 900, minWidth: 820, minHeight: 600 }).catch(() => {});
+  D.window.setOptions({ width: 1400, height: 900, minWidth: 820, minHeight: 600 }).catch(() => {});
   const st = await D.permissions.state('full-access').catch(() => 'unavailable');
   if (st === 'granted') return start();
   const ask = async () => {
